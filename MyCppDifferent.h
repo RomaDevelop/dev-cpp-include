@@ -29,6 +29,19 @@ public:
 	inline static std::string current_date_time(const char *format = "%Y.%m.%d %H-%M-%S");
 
 	inline static void sleep_ms(uint milliseconds) { std::this_thread::sleep_for(std::chrono::milliseconds(milliseconds)); }
+	template<typename T>
+	inline static void increasing_sleep_ms(uint milliseconds, T flag_wait_finish)
+	{
+		uint one_wait = 1;
+		//uint add = 1;
+		uint wait_fakt = 0;
+
+		while(!flag_wait_finish && wait_fakt < milliseconds)
+		{
+			std::this_thread::sleep_for(std::chrono::milliseconds(one_wait));
+			wait_fakt += one_wait;
+		}
+	}
 
 	template<class T>
 	struct reverted_container
@@ -213,6 +226,8 @@ std::string MyCppDifferent::current_date_time(const char * format)
 	std::string time_str = ss.str();
 	return time_str;
 }
+
+
 
 std::array<unsigned char, 4> MyCppDifferent::to_bytes(float value)
 {
