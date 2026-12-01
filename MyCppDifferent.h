@@ -29,19 +29,12 @@ public:
 	inline static std::string current_date_time(const char *format = "%Y.%m.%d %H-%M-%S");
 
 	inline static void sleep_ms(uint milliseconds) { std::this_thread::sleep_for(std::chrono::milliseconds(milliseconds)); }
-	template<typename T>
-	inline static void increasing_sleep_ms(uint milliseconds, T flag_wait_finish)
-	{
-		uint one_wait = 1;
-		//uint add = 1;
-		uint wait_fakt = 0;
 
-		while(!flag_wait_finish && wait_fakt < milliseconds)
-		{
-			std::this_thread::sleep_for(std::chrono::milliseconds(one_wait));
-			wait_fakt += one_wait;
-		}
-	}
+	/// Ожидание постепенно увеличивающимися интервалами до истечения максимального ожидания или наступления события
+	/// Возвращает true если condition_to_interrupt выполнилось.
+	/// Единичный интервал ожидания начинается с 1 мс и увеличивается на 1 мс каждую итерацию до 30 мс максимум.
+	template<typename Condition>
+	inline static bool wait_for_ms_increasing(unsigned int max_wait_milliseconds, const Condition& condition_to_interrupt);
 
 	template<class T>
 	struct reverted_container
@@ -227,7 +220,31 @@ std::string MyCppDifferent::current_date_time(const char * format)
 	return time_str;
 }
 
+template<typename Condition>
+bool MyCppDifferent::wait_for_ms_increasing(unsigned int max_wait_milliseconds, const Condition& condition_to_interrupt)
+{
+	using clock = std::chrono::steady_clock;
+	const auto deadline = clock::now() + std::chrono::milliseconds(max_wait_milliseconds);
 
+	unsigned int one_wait = 1;
+
+	while (!condition_to_interrupt())
+	{
+		const auto now = clock::now();
+		if (now >= deadline) return false;
+
+		const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - now).count();
+		if (left <= 0) return false;
+
+		const auto actual_wait = std::min<long long>(one_wait, left);
+		std::this_thread::sleep_for(std::chrono::milliseconds(actual_wait));
+
+		// Постепенно увеличиваем до потолка в 30 мс
+		if (one_wait < 30) ++one_wait;
+	}
+
+	return true;
+}
 
 std::array<unsigned char, 4> MyCppDifferent::to_bytes(float value)
 {
