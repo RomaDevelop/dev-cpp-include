@@ -133,7 +133,7 @@ void MyQTableWidget::FitColsWidths(QTableWidget *table)
 
 	for(int i=0; i<table->columnCount(); i++)
 	{
-		float persent = (float)table->columnWidth(i) / (float)currentColsWidth;
+		float persent = (float)table->columnWidth(i) / (float)currentColsWidth; // На 0 проверено!
 		table->setColumnWidth(i, tableSpace*persent);
 	}
 }
