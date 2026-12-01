@@ -6,13 +6,14 @@
 #include <mutex>
 #include <condition_variable>
 #include <functional>
+#include <atomic>
 
 //--------------------------------------------------------------------------------------------------------------------------
 
 class thread_box
 {
 public:
-	volatile bool stopper = false;
+	std::atomic_bool stopper { false };
 	std::mutex mtx;
 	std::condition_variable cv;
 	using uint = unsigned int;
@@ -58,9 +59,9 @@ private:
 	std::string m_name;
 	destructor_policies m_finish_policy = smart_policy;
 
-	volatile bool thread_was_started = false;
-	volatile bool thread_ended = false;
-	volatile bool m_finish_executed = false;
+	std::atomic_bool thread_was_started { false };
+	std::atomic_bool thread_ended { false };
+	std::atomic_bool m_finish_executed { false };
 
 	thread_box(const thread_box &) = delete;
 	thread_box(thread_box &&) = delete;
@@ -162,7 +163,7 @@ bool thread_box::finish(uint wait_for_milliseconds)
 {
 	m_finish_executed = true;
 
-	if(thread_was_started == false)
+	if(!thread_was_started)
 	{
 		std::cerr << "thread "+m_name+" finish executed, but thread was not started\n";
 		return false;
@@ -170,16 +171,15 @@ bool thread_box::finish(uint wait_for_milliseconds)
 
 	stopper = true;
 	cv.notify_all();
+
 	uint one_wait = 1;
 	uint wait_fakt = 0;
-	uint add = 1;
 
 	while(!thread_ended && wait_fakt < wait_for_milliseconds)
 	{
 		std::this_thread::sleep_for(std::chrono::milliseconds(one_wait));
 		wait_fakt += one_wait;
-		one_wait += add;
-		add < 10 ? add += 1 : add < 100 ? add += 10 : add += 30;
+		if(one_wait < 30) one_wait++;
 	}
 
 	if(thread_ended)
