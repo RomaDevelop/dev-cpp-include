@@ -17,7 +17,7 @@ struct ParseHex
     {
         /*
         ---------------------------------------------------------------
-        Ссылка на онлайн расчёт CRC -16 / MODBUS:
+		Ссылка на онлайн расчёт CRC-16 / MODBUS:
         ---------------------------------------------------------------
         https://crccalc.com/?crc=0100%200100%200000%200000%200000%200000%200000%200000%200000%200000&method=CRC-16/MODBUS&datatype=hex&outtype=hex
         */
@@ -49,10 +49,10 @@ struct ParseHex
     }
 };
 
-#endif
 
 QString ParseHex::ParseFile(const QString & file, ParseHex::QStringsMap & adressesAndCommands)
 {
+	adressesAndCommands.clear();
     // https://microsin.net/programming/pc/intel-hex-file-format.html?ysclid=m6ixn3tdg4403881195
 
     auto readRes = MyQFileDir::ReadFile2(file);
@@ -133,3 +133,5 @@ bool ParseHex::CheckSumForHexRow(const QString & line)
         crcacc += QStringRef(&line,i,2).toUShort(nullptr,16);
     return crcacc == 0;
 }
+
+#endif
