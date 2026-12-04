@@ -107,6 +107,13 @@ namespace stdx
 		container.erase(std::remove(container.begin(), container.end(), value), container.end());
 	}
 
+	/// idiom remove - erase
+	template<class Container, class Predicate>
+	void remove_erase_if(Container& container, Predicate pred)
+	{
+		container.erase(std::remove_if(container.begin(), container.end(), pred), container.end());
+	}
+
 	/// idiom remove_if - erase, in remove_if Predicate checks each item from remove_from with stdx::contains
 	template<class Container, class Range>
 	void remove_erase_range(Container& container, const Range& range)
