@@ -19,6 +19,7 @@
 #define QMbError(text) QMessageBox::critical(nullptr, "Error", text)
 //--------------------------------------------------------------------------------------------------------------------------
 #define QSn QString::number
+#define QSL(str) QStringLiteral(str)
 //--------------------------------------------------------------------------------------------------------------------------
 template<class QStringType>
 bool IsInt(const QStringType &stringVariable) { bool ok; stringVariable.toInt(&ok); return ok; }
