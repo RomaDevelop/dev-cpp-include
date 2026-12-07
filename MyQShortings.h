@@ -20,6 +20,7 @@
 //--------------------------------------------------------------------------------------------------------------------------
 #define QSn QString::number
 #define QSL(str) QStringLiteral(str)
+#define QSLNamed(name, str) const QString name = QStringLiteral(str)
 //--------------------------------------------------------------------------------------------------------------------------
 template<class QStringType>
 bool IsInt(const QStringType &stringVariable) { bool ok; stringVariable.toInt(&ok); return ok; }
