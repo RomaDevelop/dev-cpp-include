@@ -17,10 +17,10 @@ struct MyQMPCPlaylist
 };
 
 namespace keyWords_ns {
-	const char *MPCPLAYLIST = "MPCPLAYLIST";
-	const char *filename = "filename";
-	const char *label = "label";
-	const char *type = "type";
+	const QString MPCPLAYLIST = QStringLiteral("MPCPLAYLIST");
+	const QString filename = QStringLiteral("filename");
+	const QString label = QStringLiteral("label");
+	const QString type = QStringLiteral("type");
 }
 
 //--------------------------------------------------------------------------------------------------------------------------

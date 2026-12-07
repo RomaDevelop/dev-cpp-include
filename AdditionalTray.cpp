@@ -18,18 +18,17 @@ static QString netName = "AdditionalTrayIcon";
 static std::function<void(QString log)> logWorkerSocket = [](QString log){ qdbg << "sock: "+log; };
 static std::function<void(QString log)> logWorkerServer = [](QString log){ qdbg << "serv: "+log; };
 
-static const char * you_are_next_server = "__yans__";
-static const char * you_are_NOT_next_server = "__yaNOTns__";
-
+static const QByteArray you_are_next_server = "__yans__";
+static const QByteArray you_are_NOT_next_server = "__yaNOTns__";
 
 static const char endCommandChar = ';';
 static const char *endCommandStr = ";";
 
-static const char * request_for_pos = "request_for_pos";
-static QByteArray request_for_monitor = "request_for_monitor";
-static QString command_set_pos = "command_set_pos:";
-static const char * not_need_add_tray = "not_need_add_tray";
-static const char * set_monitor = "set_monitor:";
+static const QByteArray request_for_pos = "request_for_pos";
+static const QByteArray request_for_monitor = "request_for_monitor";
+static const QByteArray command_set_pos = "command_set_pos:";
+static const QByteArray not_need_add_tray = "not_need_add_tray";
+static const QByteArray set_monitor = "set_monitor:";
 
 static QByteArray answ_suffix = "_answ:";
 
@@ -38,7 +37,7 @@ static QString request_for_monitor_answValue;
 
 static QString monitorFileName = "monitor.txt";
 
-static std::vector<const char*> expectedLogs {
+static std::vector<QString> expectedLogs {
 	MyQLocalServer::error_connection_starting,
 	MyQLocalServer::log_client_disconnected,
 };
@@ -83,7 +82,7 @@ bool LocalNet::InitClient(bool firstTry)
 			{
 				AdditionalTrayIcon::CallFnClientGetCommandSetPos({});
 			}
-			else if(msg.startsWith(command_set_pos.toUtf8()))
+			else if(msg.startsWith(command_set_pos))
 			{
 				QString answ_pos_str = msg;
 				answ_pos_str.remove(0, command_set_pos.size());
@@ -450,7 +449,7 @@ AdditionalTrayIcon::~AdditionalTrayIcon()
 	}
 }
 
-static const char *no_add_icon = "Без доп. иконки";
+static const QString no_add_icon = QStringLiteral("Без доп. иконки");
 
 void AdditionalTrayIcon::CreateSettingsCombo(QGridLayout *glo, int row, int col, AdditionalTrayIcon *additionalTrayIcon)
 {

@@ -47,8 +47,8 @@ struct MyQLocalServer
 		else qDebug() << log;
 	}
 
-	inline static const char *error_connection_starting = "MyQLocalServer::InitSocket error: connection to server ";
-	inline static const char *log_client_disconnected = "MyQLocalServer::InitSocket log: client disconnected from ";
+	inline static const QString error_connection_starting = QStringLiteral("MyQLocalServer::InitSocket error: connection to server ");
+	inline static const QString log_client_disconnected = QStringLiteral("MyQLocalServer::InitSocket log: client disconnected from ");
 };
 
 //--------------------------------------------------------------------------------------------------------------------------
