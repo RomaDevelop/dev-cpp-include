@@ -877,7 +877,19 @@ MyQDialogs::TableDialogRes MyQDialogs::Table(const QString &caption, const std::
 		btnRemove->setFixedWidth(24);
 		hlo1->addWidget(btnRemove);
 		btnRemove->connect(btnRemove, &QPushButton::clicked, [table](){
-			if(table->currentRow() != -1) table->removeRow(table->currentRow());
+			int currentRow = table->currentRow();
+			int currentCol = table->currentColumn();
+
+			if (currentRow != -1) {
+				table->removeRow(currentRow);
+
+				int count = table->rowCount();
+				if (count > 0) {
+					int nextRow = (currentRow < count) ? currentRow : count - 1;
+					int nextCol = (currentCol != -1) ? currentCol : 0;
+					table->setCurrentCell(nextRow, nextCol);
+				}
+			}
 		});
 
 		auto btnUp = new QPushButton("🡅");
