@@ -34,7 +34,7 @@ HexParser::ParseResult HexParser::ParseHexFile(const QString & file)
 	for(auto &line:lines) if(line.endsWith('\r')) line.chop(1);
 	while(lines.endsWith("")) lines.removeLast();
 
-	if(lines.endsWith(":00000001FF")) { return {"File doesn't ends with EOF marker", {}}; }
+	if(!lines.endsWith(":00000001FF")) { return {"File doesn't ends with EOF marker", {}}; }
 	lines.removeLast();
 	if(lines.empty()) { return {"File contains only EOF marker", {}}; }
 
