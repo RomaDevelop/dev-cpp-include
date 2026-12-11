@@ -407,15 +407,15 @@ void MyQFileDir::RemoveOldFilesByDaysThreshold(const QString &directory, int day
 
 void MyQFileDir::RemoveEmptySubcats(const QString &directory)
 {
-    QDir dir(directory);
-    const QStringList subDirs = dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
-    for (const QString &subDir : subDirs)
-    {
-	RemoveEmptySubcats(dir.filePath(subDir));
-    }
+	QDir dir(directory);
+	const QStringList subDirs = dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+	for (const QString &subDir : subDirs)
+	{
+		RemoveEmptySubcats(dir.filePath(subDir));
+	}
 
-    if(dir.isEmpty())
-	dir.rmdir(".");
+	if(dir.isEmpty())
+		dir.rmdir(".");
 }
 
 inline bool MyQFileDir::RemoveDirIfEmpty(const QString &dirStr, bool ShowErrorMessage)
