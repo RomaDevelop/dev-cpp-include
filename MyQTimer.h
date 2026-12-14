@@ -66,13 +66,13 @@ public:
 	/// Агрумент iteration должен быть не пуст.
 	/// Если цикл будет прерван из-за уничтожения parent, finishAction не будет выполнено.
 	inline static void For(int i_start, int i_less_than, int interval_ms, QObject &parent,
-	                       std::function<void(int &i)> iteration,
+						   std::function<void(int &i, bool &break_flag)> iteration,
 	                       std::function<void()> finishAction = {});
 
 	///\brief Аналогично функции MyQTimer::For, но блокирует выполнение кода ниже до завершения работы цикла.
 	/// Использует для блокировки QEventLoop и вызывает MyQTimer::For.
 	inline static void ForBlocking(int i_start, int i_less_than, int interval_ms, QObject &parent,
-	                       std::function<void(int &i)> iteration,
+						   std::function<void(int &i, bool &break_flag)> iteration,
 	                       std::function<void()> finishAction = {});
 
 	///\brief Отложенный вызов функции по времени или условию
@@ -97,7 +97,7 @@ public:
 };
 
 void MyQTimer::For(int i_start, int i_less_than, int interval_ms, QObject &parent,
-				   std::function<void (int &)> iteration, std::function<void ()> finishAction)
+				   std::function<void (int &, bool &break_flag)> iteration, std::function<void ()> finishAction)
 {
 	if (i_start >= i_less_than) // необходимо, иначе если передать i_start >= i_less_than, iteration выполнится 1 раз
 	{
@@ -121,10 +121,11 @@ void MyQTimer::For(int i_start, int i_less_than, int interval_ms, QObject &paren
 	        timer
 	        ]() mutable
 	{
-		iteration(i);
+		bool break_flag = false;
+		iteration(i, break_flag);
 		i++;
 
-		if(i < i_less_than)
+		if(i < i_less_than or break_flag)
 		{
 			timer->start(interval_ms);
 		}
@@ -140,7 +141,7 @@ void MyQTimer::For(int i_start, int i_less_than, int interval_ms, QObject &paren
 }
 
 void MyQTimer::ForBlocking(int i_start, int i_less_than, int interval_ms, QObject & parent,
-                    std::function<void (int &)> iteration, std::function<void ()> finishAction)
+					std::function<void (int &, bool &break_flag)> iteration, std::function<void ()> finishAction)
 {
 	QEventLoop loop;
 
