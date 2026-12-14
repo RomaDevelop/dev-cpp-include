@@ -77,14 +77,16 @@ public:
 /// or executes custom functions on scope enter and exit
 namespace any_guard {
 
-	/// class var_setter
+	// class var_setter
 	/// A universal RAII guard that sets and restores a variable
-	template <class T>
+	// Separate VarT and ValT types are required to support proxy/wrapper types (such as std::atomic<T>),
+	// which are non-copyable/non-movable and prevent template argument deduction when assigned raw values.
+	template <class VarT, class ValT>
 	class [[nodiscard]] var_setter
 	{
 	public:
 		/// Sets variable to startValue on construction, and to endValue on destruction
-		var_setter(T &variable, T startValue, T endValue):
+		var_setter(VarT &variable, ValT startValue, ValT endValue):
 			m_variable {variable}
 		{
 			m_variable = std::move(startValue);
@@ -94,11 +96,11 @@ namespace any_guard {
 		~var_setter() { m_variable = std::move(m_end_value); }
 
 	private:
-		T &m_variable;
-		T m_end_value;
+		VarT &m_variable;
+		ValT m_end_value;
 	};
 
-	/// class function_caller
+	// class function_caller
 	/// A universal RAII guard that calls function with args
 	template <class T, typename Function>
 	class [[nodiscard]] function_caller
@@ -119,7 +121,7 @@ namespace any_guard {
 		T m_end_value;
 	};
 
-	/// class functions_caller
+	// class functions_caller
 	/// A universal RAII guard that calls functions
 	class [[nodiscard]] functions_caller
 	{
