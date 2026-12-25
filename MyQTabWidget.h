@@ -6,6 +6,8 @@
 
 #include <QDebug>
 #include <QMouseEvent>
+#include <QGuiApplication>
+#include <QScreen>
 #include <QTabBar>
 #include <QTabWidget>
 //--------------------------------------------------------------------------------------------------------------------------
@@ -20,23 +22,25 @@ public:
 	explicit MyQTabWidget(QWidget *parent = nullptr) : QTabWidget(parent) { setAcceptDrops(true); }
 	virtual ~MyQTabWidget() = default;
 
-	///\brief Enable mechanics tabs detaching when dragging them vertically
+	///\brief Enable mechanics tabs detaching when dragging them
 	/// disables detaching if detachDistance <= 0
-	/// can be called repeatedly to reset detachDistance
-	inline virtual void EnableDetaching(int detachDistance = 50);
+	/// can be called repeatedly to reset arguments
+	inline virtual void EnableDetaching(int detachDistance = 50, uint defaultTabBarHeight = 28);
 	QWidget* TabPlaceholder() { return tabPlaceholder; }
 
 private:
 	/// Checks position is over tabs sector of QTabWidget
-	inline bool IsOverTabs(const QPoint &globalPos);
+	/// (checks full widget width, not only tab labels)
+	/// (uses m_defaultTabBarHeight if tab bar is invisible or has zero height)
+	inline bool IsOverTabBar(const QPoint &globalPos);
 	/// Creates, moves or removes tab placeholder
 	inline void UpdatePlaceholder(const QPoint &globalPos, const QString &text);
 	/// Replaces tab placeholder with given tab. Placeholder deletes after.
 	inline void ReplacePlaceholder(QString caption, QWidget *window);
 
 	DetachFilter *detachFilter {};
-
 	QWidget *tabPlaceholder = {};
+	uint m_defaultTabBarHeight = 28; // 28 determined empirically
 
 	friend class DetachableWindow;
 };
@@ -78,7 +82,6 @@ protected:
 	inline bool eventFilter(QObject *obj, QEvent *event) override;
 
 private:
-	int startY;
 	bool shouldCallDetach = false;
 	std::function<void(QPoint pos)> DetachEvent;
 	QWidget *widgetDetachedPreview {};
@@ -86,8 +89,10 @@ private:
 
 //----------------------------------------------------------------------------------------------------------------
 
-void MyQTabWidget::EnableDetaching(int detachDistance)
+void MyQTabWidget::EnableDetaching(int detachDistance, uint defaultTabBarHeight)
 {
+	m_defaultTabBarHeight = defaultTabBarHeight;
+
 	if(detachDistance > 0)
 	{
 		if(not detachFilter)
@@ -95,13 +100,40 @@ void MyQTabWidget::EnableDetaching(int detachDistance)
 			auto DetachEvent = [this](QPoint pos){
 				QWidget* widgetToDetach = currentWidget();
 				widgetToDetach->setParent(nullptr);
-				QString tabTitle = tabText(currentIndex());
 
-				pos = tabBar()->mapToGlobal(pos);
-				pos.setY(pos.y()-10);
-				pos.setX(pos.x()-(width()/2));
-				widgetToDetach->move(pos);
-				widgetToDetach->show();
+				QPoint globalPos = tabBar()->mapToGlobal(pos);
+
+				// Находим экран, на котором сейчас находится курсор
+				QScreen* screen = QGuiApplication::screenAt(globalPos);
+				if (!screen) {
+					qCritical() << "MyQTabWidget: DetachEvent got null screen by pos" << globalPos;
+					screen = QGuiApplication::primaryScreen();
+					if(!screen)
+					{
+						qCritical() << "MyQTabWidget: DetachEvent got null screen by primaryScreen";
+						return;
+					}
+				}
+
+				// Получаем рабочую область экрана
+				QRect screenGeometry = screen->availableGeometry();
+
+				// Допуск в пикселях от верхнего края (например, 5-10 px, т.к. курсор может чуть не дойти до 0)
+				const int topSnapThreshold = 10;
+
+				// если вверху - разворачиваем на весь экран
+				if (globalPos.y() <= screenGeometry.top() + topSnapThreshold)
+				{
+					widgetToDetach->showMaximized();
+				}
+				// если не вверху - располагаем по координатам мыши
+				else
+				{
+					globalPos.setY(globalPos.y() - 10);
+					globalPos.setX(globalPos.x() - (width() / 2));
+					widgetToDetach->move(globalPos);
+					widgetToDetach->show();
+				}
 			};
 
 			detachFilter = new DetachFilter(std::move(DetachEvent), this);
@@ -119,15 +151,18 @@ void MyQTabWidget::EnableDetaching(int detachDistance)
 	}
 }
 
-bool MyQTabWidget::IsOverTabs(const QPoint &globalPos)
+bool MyQTabWidget::IsOverTabBar(const QPoint &globalPos)
 {
 	QPoint localPos = tabBar()->mapFromGlobal(globalPos);
-	return tabBar()->rect().contains(localPos);
+	QRect rect = tabBar()->rect();
+	rect.setWidth(width());
+	if(!tabBar()->isVisible() or rect.height() < 1) { rect.setHeight(m_defaultTabBarHeight); }
+	return rect.contains(localPos);
 }
 
 void MyQTabWidget::UpdatePlaceholder(const QPoint &globalPos, const QString &text) {
 	// Если мышь НЕ над таб-баром — удаляем заглушку и выходим
-	if(!IsOverTabs(globalPos)) {
+	if(!IsOverTabBar(globalPos)) {
 		if (tabPlaceholder) {
 			delete tabPlaceholder;
 			tabPlaceholder = nullptr;
@@ -144,7 +179,8 @@ void MyQTabWidget::UpdatePlaceholder(const QPoint &globalPos, const QString &tex
 		if (index == -1) index = count();
 		insertTab(index, tabPlaceholder, text);
 		setCurrentWidget(tabPlaceholder);
-	} else {
+	}
+	else {
 		// Если заглушка уже есть, просто двигаем её под курсор
 		int currentIndex = indexOf(tabPlaceholder);
 		int targetIndex = tabBar()->tabAt(localPos);
@@ -172,20 +208,20 @@ bool DetachFilter::eventFilter(QObject *obj, QEvent *event)
 {
 	if(event->type() == QEvent::MouseButtonPress)
 	{
-		startY = static_cast<QMouseEvent*>(event)->y();
 		shouldCallDetach = false;
 	}
-	if(event->type() == QEvent::MouseButtonRelease)
+	else if(event->type() == QEvent::MouseButtonRelease)
 	{
 		if(shouldCallDetach and DetachEvent) DetachEvent(static_cast<QMouseEvent*>(event)->pos());
 		delete widgetDetachedPreview;
 		widgetDetachedPreview = nullptr;
 	}
-	if(event->type() == QEvent::MouseMove)
+	else if(event->type() == QEvent::MouseMove)
 	{
 		auto mouseEvent = static_cast<QMouseEvent*>(event);
-		int distance = abs(abs(startY) - abs(mouseEvent->y()));
-		if(distance >= detachDistance)
+		auto tabBar = static_cast<QWidget*>(obj);
+		QRect detachBounds = tabBar->rect().adjusted(-detachDistance, -detachDistance, detachDistance, detachDistance);
+		if(!detachBounds.contains(mouseEvent->pos()))
 		{
 			shouldCallDetach = true;
 			if(not widgetDetachedPreview)
@@ -197,7 +233,7 @@ bool DetachFilter::eventFilter(QObject *obj, QEvent *event)
 				widgetDetachedPreview->show();
 			}
 
-			auto pos = static_cast<QWidget*>(obj)->mapToGlobal(mouseEvent->pos());
+			auto pos = tabBar->mapToGlobal(mouseEvent->pos());
 			pos.setX(pos.x()-100);
 			pos.setY(pos.y()-15);
 			widgetDetachedPreview->move(pos);
@@ -238,7 +274,7 @@ bool DetachableWindow::event(QEvent *event) {
 		{
 			m_targetTabWidget->UpdatePlaceholder(QCursor::pos(), GetTabCaption());
 
-			if(m_targetTabWidget->IsOverTabs(QCursor::pos())) setWindowOpacity(0.3); // Окно станет прозрачным
+			if(m_targetTabWidget->IsOverTabBar(QCursor::pos())) setWindowOpacity(0.3); // Окно станет прозрачным
 			else setWindowOpacity(1);
 		}
 	}
@@ -247,7 +283,7 @@ bool DetachableWindow::event(QEvent *event) {
 	if (event->type() == QEvent::NonClientAreaMouseButtonRelease) {
 		if(m_isDragging)
 		{
-			if(m_targetTabWidget->IsOverTabs(QCursor::pos()))
+			if(m_targetTabWidget->IsOverTabBar(QCursor::pos()))
 			{
 				setWindowOpacity(1);
 				m_targetTabWidget->ReplacePlaceholder(GetTabCaption(), this);
