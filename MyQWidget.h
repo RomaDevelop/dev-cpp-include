@@ -1,21 +1,24 @@
 #ifndef MyQWidget_H
 #define MyQWidget_H
-
+//--------------------------------------------------------------------------------------------------------------------------
 #include <QApplication>
 #include <QStyle>
 #include <QScreen>
 #include <QDebug>
 #include <QStringList>
 #include <QFontMetrics>
+#include <QStyleOption>
 #include <QRect>
 #include <QPalette>
 #include <QWidget>
+#include <QPushButton>
 #include <QLineEdit>
 #include <QToolButton>
 #include <QBoxLayout>
 #include <QAction>
 
 #include "CodeMarkers.h"
+//--------------------------------------------------------------------------------------------------------------------------
 
 struct LineEdit_w_Clear;
 
@@ -34,8 +37,10 @@ struct MyQWidget
 
 	inline static void SetFontBold(QWidget *obj, bool enable);
 	inline static void SetFontBold(QAction *obj, bool enable);
-	/* Можно сделать шаблонную функцию, но тогда копилятор будет создавать функции для каждого потомка QWidget, а их очень много
-	 * Когда перейдем на С++ 20, попробовать через концепты этого избежать */
+	/* Можно сделать шаблонную функцию, но тогда копилятор будет создавать функции для каждого потомка QWidget,
+	 * а их очень много. Когда перейдем на С++ 20, попробовать через концепты этого избежать */
+
+	inline static void SetFixedWidthAsTextIs(QPushButton* btn, const QString& text);
 
 	inline static void AdjustWidgetPosition(QWidget *widget, int edgeDistance = 0);
 	inline static void MoveInCenter(QWidget *widgetToMove, QWidget *centerOfWidget);
@@ -47,7 +52,7 @@ struct MyQWidget
 	inline static LineEdit_w_Clear LineEdit_w_Clear_create(std::function<void(const QString &text)> textChanged);
 };
 
-//------------------------------------------------------------------------------------------------------------------------------------------
+//--------------------------------------------------------------------------------------------------------------------------
 
 struct LineEdit_w_Clear
 {
@@ -78,7 +83,7 @@ struct LineEdit_w_Clear
 	}
 };
 
-//------------------------------------------------------------------------------------------------------------------------------------------
+//--------------------------------------------------------------------------------------------------------------------------
 
 void MyQWidget::ShowExtended(QWidget *widget, bool setActive)
 {
@@ -142,6 +147,32 @@ void MyQWidget::SetFontBold(QAction *obj, bool enable)
 	obj->setFont(font);
 }
 
+void MyQWidget::SetFixedWidthAsTextIs(QPushButton *btn, const QString &text)
+{
+	QFontMetrics fm(btn->font());
+	// Qt::TextShowMnemonic учитывает символ '&' (горячую клавишу), если он есть в тексте
+	QSize textSize = fm.size(Qt::TextShowMnemonic, text);
+
+	QStyleOptionButton opt;
+	opt.initFrom(btn);
+	opt.text = text;
+	// Если у кнопки есть иконка или меню, стоит скопировать и их, чтобы стиль учел место:
+	opt.icon = btn->icon();
+	opt.iconSize = btn->iconSize();
+	if (btn->menu()) {
+		opt.features |= QStyleOptionButton::HasMenu;
+	}
+
+	QSize finalSize = btn->style()->sizeFromContents(
+		QStyle::CT_PushButton,
+		&opt,
+		textSize,
+		btn
+	);
+
+	btn->setFixedWidth(finalSize.width());
+}
+
 void MyQWidget::AdjustWidgetPosition(QWidget *widget, int edgeDistance) {
 	// Получаем текущую позицию виджета
 	QPoint pos = widget->pos();
@@ -197,6 +228,6 @@ LineEdit_w_Clear MyQWidget::LineEdit_w_Clear_create(std::function<void (const QS
 	return LineEdit_w_Clear(textChanged);
 }
 
-//------------------------------------------------------------------------------------------------------------------------------------------
+//--------------------------------------------------------------------------------------------------------------------------
 #endif
-//------------------------------------------------------------------------------------------------------------------------------------------
+//--------------------------------------------------------------------------------------------------------------------------
